@@ -1,0 +1,1282 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>El Laboratorio del Mol — Juego Educativo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rubik:wght@400;500;700;900&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --blue-deep:#0B3D91;
+  --blue-mid:#1857C4;
+  --blue-bright:#2E86FF;
+  --green:#22C55E;
+  --green-deep:#0F8A45;
+  --white:#F3F8FC;
+  --panel:#FFFFFF;
+  --ink:#0B1E33;
+  --ink-soft:#42597A;
+  --red:#E5484D;
+  --gold:#FFC94D;
+  --line:rgba(11,61,145,.14);
+  --card-bg:rgba(255,255,255,.92);
+  --radius:20px;
+  --font-display:'Orbitron',sans-serif;
+  --font-body:'Rubik',sans-serif;
+  --font-mono:'JetBrains Mono',monospace;
+  --shadow: 0 10px 30px rgba(11,61,145,.15);
+}
+[data-theme="dark"]{
+  --white:#071426;
+  --panel:#0E2038;
+  --ink:#EAF3FF;
+  --ink-soft:#9FB6D9;
+  --line:rgba(120,170,255,.18);
+  --card-bg:rgba(14,32,56,.92);
+  --shadow: 0 10px 30px rgba(0,0,0,.45);
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;height:100%;}
+body{
+  font-family:var(--font-body);
+  color:var(--ink);
+  background:
+    radial-gradient(circle at 8% 12%, rgba(46,134,255,.16), transparent 40%),
+    radial-gradient(circle at 92% 85%, rgba(34,197,94,.16), transparent 40%),
+    var(--white);
+  min-height:100vh;
+  overflow-x:hidden;
+  transition:background .4s ease, color .4s ease;
+  position:relative;
+}
+.hexbg{position:fixed;inset:0;z-index:0;opacity:.5;pointer-events:none;}
+#app{position:relative;z-index:1;max-width:920px;margin:0 auto;padding:22px 18px 60px;min-height:100vh;}
+
+/* ---------- shared bits ---------- */
+.screen{display:none;animation:fadeIn .45s ease;}
+.screen.active{display:block;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:none;}}
+
+.badgebar{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;}
+.brand{font-family:var(--font-display);font-weight:700;letter-spacing:.5px;font-size:15px;color:var(--blue-deep);display:flex;gap:8px;align-items:center;}
+[data-theme="dark"] .brand{color:#7FB3FF;}
+
+.themebtn{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:999px;padding:8px 14px;font-family:var(--font-body);font-weight:600;font-size:13px;cursor:pointer;display:flex;gap:6px;align-items:center;box-shadow:var(--shadow);}
+
+.panel{background:var(--card-bg);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:28px 26px;backdrop-filter:blur(6px);}
+
+h1,h2,h3{font-family:var(--font-display);margin:0 0 8px;}
+.eyebrow{font-family:var(--font-mono);text-transform:uppercase;letter-spacing:2px;font-size:11px;color:var(--blue-bright);font-weight:600;margin-bottom:6px;}
+p{line-height:1.55;color:var(--ink-soft);margin:0 0 12px;}
+
+.btn{
+  font-family:var(--font-body);font-weight:700;font-size:15px;border:none;border-radius:14px;
+  padding:14px 22px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;
+  transition:transform .15s ease, box-shadow .15s ease; width:100%;
+}
+.btn:active{transform:scale(.97);}
+.btn-primary{background:linear-gradient(135deg,var(--blue-bright),var(--blue-deep));color:#fff;box-shadow:0 8px 20px rgba(46,134,255,.35);}
+.btn-primary:hover{box-shadow:0 10px 26px rgba(46,134,255,.5);}
+.btn-secondary{background:var(--panel);color:var(--ink);border:1px solid var(--line);}
+.btn-secondary:hover{border-color:var(--blue-bright);}
+.btn-green{background:linear-gradient(135deg,var(--green),var(--green-deep));color:#fff;box-shadow:0 8px 20px rgba(34,197,94,.35);}
+.btn-ghost{background:transparent;color:var(--ink-soft);border:1px dashed var(--line);}
+
+.stack{display:flex;flex-direction:column;gap:12px;}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+@media(max-width:560px){.grid2{grid-template-columns:1fr;}}
+
+/* ---------- START SCREEN ---------- */
+#screen-start .hero{text-align:center;padding:38px 20px 26px;}
+.flask-logo{width:150px;margin:0 auto 6px;display:block;}
+.title-main{font-size:clamp(28px,6vw,42px);font-family:var(--font-display);font-weight:900;
+  background:linear-gradient(135deg,var(--blue-deep),var(--blue-bright) 55%,var(--green));
+  -webkit-background-clip:text;background-clip:text;color:transparent;line-height:1.1;margin-bottom:6px;}
+.subtitle{font-family:var(--font-mono);color:var(--ink-soft);font-size:13px;letter-spacing:1px;margin-bottom:26px;}
+.menu-list{display:flex;flex-direction:column;gap:12px;max-width:360px;margin:0 auto;}
+.profile-strip{display:flex;justify-content:center;gap:18px;margin-top:22px;font-family:var(--font-mono);font-size:12px;color:var(--ink-soft);flex-wrap:wrap;}
+.profile-strip b{color:var(--blue-deep);}
+[data-theme="dark"] .profile-strip b{color:#7FB3FF;}
+
+/* ---------- THEORY ---------- */
+.theory-nav{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px;}
+.chip{font-family:var(--font-mono);font-size:12px;padding:7px 12px;border-radius:999px;border:1px solid var(--line);background:var(--panel);cursor:pointer;color:var(--ink-soft);}
+.chip.active{background:var(--blue-bright);color:#fff;border-color:var(--blue-bright);}
+.theory-block{display:none;}
+.theory-block.active{display:block;animation:fadeIn .3s ease;}
+.formula{font-family:var(--font-mono);background:rgba(46,134,255,.08);border-left:4px solid var(--blue-bright);padding:12px 16px;border-radius:8px;margin:10px 0;color:var(--blue-deep);font-weight:600;font-size:15px;}
+[data-theme="dark"] .formula{color:#8FC1FF;background:rgba(46,134,255,.12);}
+.example-box{background:rgba(34,197,94,.08);border-left:4px solid var(--green);border-radius:8px;padding:12px 16px;margin:10px 0;}
+.example-box b{color:var(--green-deep);}
+
+/* ---------- MODE / LEVEL SELECT ---------- */
+.mode-card{border:1px solid var(--line);border-radius:16px;padding:16px;background:var(--panel);cursor:pointer;text-align:left;transition:.15s ease;}
+.mode-card:hover{border-color:var(--blue-bright);transform:translateY(-2px);}
+.mode-card.selected{border-color:var(--green);background:rgba(34,197,94,.08);}
+.mode-card .mtitle{font-weight:700;font-size:15px;margin-bottom:4px;}
+.mode-card .mdesc{font-size:12.5px;color:var(--ink-soft);}
+.level-row{display:flex;gap:10px;flex-wrap:wrap;}
+.level-pill{flex:1;min-width:130px;border-radius:14px;padding:12px;text-align:center;border:2px solid transparent;cursor:pointer;font-weight:700;color:#fff;font-size:13px;}
+.level-pill.selected{outline:3px solid var(--ink);outline-offset:2px;}
+.lvl1{background:#2ECC71;} .lvl2{background:#F1C40F;color:#3a2c00;} .lvl3{background:#E67E22;}
+.lvl4{background:#E74C3C;} .lvl5{background:#2E86FF;}
+
+/* ---------- GAME HUD ---------- */
+.hud{display:flex;align-items:center;gap:14px;margin-bottom:18px;flex-wrap:wrap;}
+.flask-wrap{width:52px;height:66px;flex-shrink:0;}
+.hud-stats{display:flex;gap:16px;flex-wrap:wrap;font-family:var(--font-mono);font-size:13px;}
+.hud-stat{display:flex;flex-direction:column;align-items:center;min-width:56px;}
+.hud-stat .val{font-weight:700;font-size:16px;color:var(--blue-deep);}
+[data-theme="dark"] .hud-stat .val{color:#7FB3FF;}
+.hearts{display:flex;gap:3px;font-size:16px;}
+.progressbar-outer{height:10px;border-radius:99px;background:var(--line);overflow:hidden;margin:6px 0 20px;}
+.progressbar-inner{height:100%;background:linear-gradient(90deg,var(--green),var(--blue-bright));width:0%;transition:width .4s ease;}
+.timerbar-outer{height:6px;border-radius:99px;background:var(--line);overflow:hidden;margin:0 0 14px;}
+.timerbar-inner{height:100%;background:var(--red);width:100%;}
+
+.qcard{padding:24px;}
+.qtag{font-family:var(--font-mono);font-size:11px;color:var(--blue-bright);text-transform:uppercase;letter-spacing:1.5px;margin-bottom:10px;font-weight:700;}
+.qtext{font-size:19px;font-weight:600;line-height:1.4;margin-bottom:20px;}
+.options{display:flex;flex-direction:column;gap:10px;}
+.opt{border:2px solid var(--line);border-radius:12px;padding:14px 16px;background:var(--panel);cursor:pointer;font-size:15px;text-align:left;transition:.15s ease;}
+.opt:hover{border-color:var(--blue-bright);}
+.opt.correct{background:rgba(34,197,94,.18);border-color:var(--green);animation:pop .3s ease;}
+.opt.wrong{background:rgba(229,72,77,.18);border-color:var(--red);animation:shake .35s ease;}
+@keyframes pop{0%{transform:scale(1);}50%{transform:scale(1.03);}100%{transform:scale(1);}}
+@keyframes shake{0%,100%{transform:translateX(0);}25%{transform:translateX(-6px);}75%{transform:translateX(6px);}}
+
+.input-row{display:flex;gap:10px;margin-top:6px;}
+.textinput{flex:1;padding:14px 16px;border-radius:12px;border:2px solid var(--line);background:var(--panel);color:var(--ink);font-size:15px;font-family:var(--font-body);}
+.textinput:focus{outline:none;border-color:var(--blue-bright);}
+
+.match-cols{display:grid;grid-template-columns:1fr 1fr;gap:10px 18px;}
+.match-item{border:2px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--panel);cursor:pointer;font-size:14px;text-align:center;transition:.15s ease;}
+.match-item.picked{border-color:var(--blue-bright);background:rgba(46,134,255,.1);}
+.match-item.matched{border-color:var(--green);background:rgba(34,197,94,.15);opacity:.7;cursor:default;}
+.match-item.wrongflash{animation:shake .35s ease;border-color:var(--red);}
+
+.feedback{margin-top:16px;padding:14px 16px;border-radius:12px;font-size:14px;display:none;}
+.feedback.show{display:block;animation:fadeIn .3s ease;}
+.feedback.ok{background:rgba(34,197,94,.14);border:1px solid var(--green);color:var(--green-deep);}
+.feedback.bad{background:rgba(229,72,77,.14);border:1px solid var(--red);color:#b3282c;}
+[data-theme="dark"] .feedback.bad{color:#ff9b9e;}
+
+.streakflag{position:fixed;top:18px;right:18px;background:linear-gradient(135deg,var(--gold),#ff9f1c);color:#3a2400;font-family:var(--font-display);font-weight:700;padding:10px 16px;border-radius:14px;box-shadow:var(--shadow);z-index:50;display:none;font-size:13px;}
+.streakflag.show{display:block;animation:pop .4s ease;}
+
+/* ---------- RESULTS ---------- */
+.medal-wrap{text-align:center;padding:10px 0 20px;}
+.medal-wrap svg{width:120px;height:120px;}
+.result-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:20px 0;}
+.result-item{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;text-align:center;}
+.result-item .num{font-family:var(--font-display);font-size:22px;font-weight:700;color:var(--blue-deep);}
+[data-theme="dark"] .result-item .num{color:#7FB3FF;}
+.result-item .lbl{font-size:11.5px;color:var(--ink-soft);font-family:var(--font-mono);text-transform:uppercase;letter-spacing:.5px;}
+
+.achv-row{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0;}
+.achv-badge{display:flex;align-items:center;gap:6px;background:rgba(255,201,77,.15);border:1px solid var(--gold);padding:7px 12px;border-radius:999px;font-size:12.5px;font-weight:700;color:#8a6400;}
+[data-theme="dark"] .achv-badge{color:var(--gold);}
+
+.footer-nav{display:flex;gap:10px;margin-top:8px;}
+::selection{background:rgba(46,134,255,.3);}
+
+/* dark toggle icon swap */
+.sun{display:inline;}.moon{display:none;}
+[data-theme="dark"] .sun{display:none;}[data-theme="dark"] .moon{display:inline;}
+</style>
+</head>
+<body>
+<svg class="hexbg" id="hexbg" xmlns="http://www.w3.org/2000/svg"></svg>
+<div class="streakflag" id="streakflag">🔥 ¡Racha x5! +20 pts</div>
+
+<div id="app">
+
+  <div class="badgebar">
+    <div class="brand">⚗️ EL LABORATORIO DEL MOL</div>
+    <div style="display:flex;gap:8px;">
+      <button class="themebtn" onclick="toggleSound()"><span id="soundicon">🔊</span> <span id="soundlabel">Sonido</span></button>
+      <button class="themebtn" onclick="toggleTheme()"><span class="sun">☀️</span><span class="moon">🌙</span> <span id="themelabel">Modo oscuro</span></button>
+    </div>
+  </div>
+
+  <!-- START -->
+  <section class="screen active" id="screen-start">
+    <div class="panel hero">
+      <svg class="flask-logo" viewBox="0 0 120 140" xmlns="http://www.w3.org/2000/svg">
+        <path d="M45 10 H75 V45 L100 105 Q105 120 90 120 H30 Q15 120 20 105 L45 45 Z" fill="none" stroke="#2E86FF" stroke-width="4"/>
+        <path d="M27 95 Q60 80 93 95 L90 105 Q105 120 90 120 H30 Q15 120 20 105 Z" fill="#22C55E" opacity="0.85"/>
+        <circle cx="55" cy="90" r="4" fill="#fff" opacity=".8"/>
+        <circle cx="70" cy="100" r="3" fill="#fff" opacity=".7"/>
+        <circle cx="62" cy="108" r="5" fill="#fff" opacity=".6"/>
+        <line x1="40" y1="8" x2="80" y2="8" stroke="#0B3D91" stroke-width="5" stroke-linecap="round"/>
+      </svg>
+      <div class="title-main">El Laboratorio<br>del Mol</div>
+      <div class="subtitle">6.022 × 10²³ formas de aprender química</div>
+      <div class="menu-list">
+        <button class="btn btn-primary" onclick="go('screen-modeselect')">▶ Jugar</button>
+        <button class="btn btn-secondary" onclick="openTheory()">📖 Teoría</button>
+        <button class="btn btn-secondary" onclick="go('screen-howto')">🕹️ Cómo jugar</button>
+        <button class="btn btn-secondary" onclick="go('screen-credits')">🎖️ Créditos</button>
+      </div>
+      <div class="profile-strip">
+        <div>🏆 Mejor puntaje: <b id="stat-best">0</b></div>
+        <div>🎮 Partidas jugadas: <b id="stat-games">0</b></div>
+        <div>🥇 Logros: <b id="stat-achv">0/4</b></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- THEORY -->
+  <section class="screen" id="screen-theory">
+    <div class="panel">
+      <div class="eyebrow">Repaso teórico</div>
+      <h2>Todo lo que necesitas saber sobre el mol</h2>
+      <div class="theory-nav" id="theory-nav"></div>
+      <div id="theory-content"></div>
+      <div class="footer-nav">
+        <button class="btn btn-secondary" onclick="go('screen-start')">⬅ Volver al inicio</button>
+        <button class="btn btn-green" onclick="go('screen-modeselect')">Ir a jugar ▶</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- HOW TO PLAY -->
+  <section class="screen" id="screen-howto">
+    <div class="panel">
+      <div class="eyebrow">Instrucciones</div>
+      <h2>Cómo jugar</h2>
+      <p><b>1. Elige un modo de juego</b> — opción múltiple, verdadero/falso, escribir, relacionar, completar, ejercicios, contrarreloj o el desafío mixto.</p>
+      <p><b>2. Elige un nivel</b> — del 🟢 nivel 1 (conceptos básicos) al 🔵 nivel 5 (desafío final).</p>
+      <p><b>3. Responde</b> — cada acierto suma <b>+10 puntos</b>, cada error resta <b>-5</b> y te quita una ❤️ vida. 5 aciertos seguidos dan <b>+20 puntos extra</b>, y responder rápido en modo contrarreloj suma <b>+5</b>.</p>
+      <p><b>4. Cuida tus vidas</b> — empiezas con 3 ❤️. Si las pierdes todas, termina la partida.</p>
+      <p><b>5. Al finalizar</b> verás tu puntaje, aciertos, errores, tiempo, porcentaje de aciertos y la medalla que ganaste. ¡Desbloquea los 4 logros jugando distintos niveles!</p>
+      <button class="btn btn-secondary" onclick="go('screen-start')">⬅ Volver al inicio</button>
+    </div>
+  </section>
+
+  <!-- CREDITS -->
+  <section class="screen" id="screen-credits">
+    <div class="panel">
+      <div class="eyebrow">Créditos</div>
+      <h2>Acerca de este juego</h2>
+      <p>🧪 <b>El Laboratorio del Mol</b> fue diseñado como una herramienta educativa para repasar de forma interactiva los conceptos fundamentales de la química: el mol, el número de Avogadro, la masa atómica, molecular y molar, el volumen molar, y las conversiones entre unidades químicas.</p>
+      <p>Los ejercicios numéricos se generan de forma dinámica a partir de una base de elementos y compuestos reales, por lo que rara vez verás el mismo cálculo dos veces.</p>
+      <p>Hecho con HTML, CSS y JavaScript — pensado para estudiantes, y construido con ayuda de Claude.</p>
+      <button class="btn btn-secondary" onclick="go('screen-start')">⬅ Volver al inicio</button>
+    </div>
+  </section>
+
+  <!-- MODE + LEVEL SELECT -->
+  <section class="screen" id="screen-modeselect">
+    <div class="panel">
+      <div class="eyebrow">Paso 1 de 2</div>
+      <h2>Elige tu modo de juego</h2>
+      <div class="stack" id="mode-list"></div>
+      <div class="eyebrow" style="margin-top:22px;">Paso 2 de 2</div>
+      <h3>Elige un nivel</h3>
+      <div class="level-row" id="level-row"></div>
+      <div class="footer-nav">
+        <button class="btn btn-secondary" onclick="go('screen-start')">⬅ Volver</button>
+        <button class="btn btn-primary" id="start-game-btn" onclick="startGame()">Comenzar partida ▶</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- GAME -->
+  <section class="screen" id="screen-game">
+    <div class="hud">
+      <div class="flask-wrap"><svg id="flask-hud" viewBox="0 0 60 76" xmlns="http://www.w3.org/2000/svg"></svg></div>
+      <div class="hud-stats">
+        <div class="hud-stat"><span class="val" id="hud-score">0</span><span>Puntos</span></div>
+        <div class="hud-stat"><span class="val" id="hud-streak">0</span><span>Racha</span></div>
+        <div class="hud-stat"><span class="val hearts" id="hud-lives">❤️❤️❤️</span><span>Vidas</span></div>
+        <div class="hud-stat"><span class="val" id="hud-progress">0/0</span><span>Pregunta</span></div>
+      </div>
+    </div>
+    <div class="progressbar-outer"><div class="progressbar-inner" id="progressbar"></div></div>
+    <div class="timerbar-outer" id="timerbar-outer" style="display:none;"><div class="timerbar-inner" id="timerbar"></div></div>
+    <div class="panel qcard" id="qcard"></div>
+    <div class="feedback" id="feedback"></div>
+  </section>
+
+  <!-- RESULTS -->
+  <section class="screen" id="screen-results">
+    <div class="panel">
+      <div class="medal-wrap" id="medal-svg-holder"></div>
+      <h2 style="text-align:center;" id="result-title">¡Partida terminada!</h2>
+      <p style="text-align:center;" id="result-sub"></p>
+      <div class="result-grid">
+        <div class="result-item"><div class="num" id="r-score">0</div><div class="lbl">Puntaje total</div></div>
+        <div class="result-item"><div class="num" id="r-correct">0</div><div class="lbl">Aciertos</div></div>
+        <div class="result-item"><div class="num" id="r-wrong">0</div><div class="lbl">Errores</div></div>
+        <div class="result-item"><div class="num" id="r-time">0s</div><div class="lbl">Tiempo</div></div>
+        <div class="result-item" style="grid-column:1/-1;"><div class="num" id="r-pct">0%</div><div class="lbl">Porcentaje de aciertos</div></div>
+      </div>
+      <div id="achv-new-wrap"></div>
+      <div class="footer-nav">
+        <button class="btn btn-secondary" onclick="go('screen-start')">🏠 Inicio</button>
+        <button class="btn btn-primary" onclick="go('screen-modeselect')">🔁 Jugar de nuevo</button>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+/* =========================================================
+   DATA: ELEMENTS & COMPOUNDS
+   ========================================================= */
+const ELEMENTS = [
+ {sym:'H',name:'Hidrógeno',mass:1.008},{sym:'He',name:'Helio',mass:4.003},
+ {sym:'Li',name:'Litio',mass:6.94},{sym:'C',name:'Carbono',mass:12.011},
+ {sym:'N',name:'Nitrógeno',mass:14.007},{sym:'O',name:'Oxígeno',mass:15.999},
+ {sym:'F',name:'Flúor',mass:18.998},{sym:'Ne',name:'Neón',mass:20.18},
+ {sym:'Na',name:'Sodio',mass:22.99},{sym:'Mg',name:'Magnesio',mass:24.305},
+ {sym:'Al',name:'Aluminio',mass:26.982},{sym:'Si',name:'Silicio',mass:28.085},
+ {sym:'P',name:'Fósforo',mass:30.974},{sym:'S',name:'Azufre',mass:32.06},
+ {sym:'Cl',name:'Cloro',mass:35.45},{sym:'K',name:'Potasio',mass:39.098},
+ {sym:'Ca',name:'Calcio',mass:40.078},{sym:'Fe',name:'Hierro',mass:55.845},
+ {sym:'Cu',name:'Cobre',mass:63.546},{sym:'Zn',name:'Zinc',mass:65.38},
+ {sym:'Ag',name:'Plata',mass:107.868},{sym:'I',name:'Yodo',mass:126.904},
+ {sym:'Ba',name:'Bario',mass:137.327},{sym:'Au',name:'Oro',mass:196.967},
+ {sym:'Hg',name:'Mercurio',mass:200.59},{sym:'Pb',name:'Plomo',mass:207.2},
+ {sym:'Mn',name:'Manganeso',mass:54.938},{sym:'Br',name:'Bromo',mass:79.904}
+];
+const EL = Object.fromEntries(ELEMENTS.map(e=>[e.sym,e]));
+
+const COMPOUNDS = [
+ {f:'H2O',name:'agua',comp:{H:2,O:1}},
+ {f:'CO2',name:'dióxido de carbono',comp:{C:1,O:2}},
+ {f:'NaCl',name:'cloruro de sodio (sal común)',comp:{Na:1,Cl:1}},
+ {f:'O2',name:'oxígeno molecular',comp:{O:2}},
+ {f:'N2',name:'nitrógeno molecular',comp:{N:2}},
+ {f:'H2SO4',name:'ácido sulfúrico',comp:{H:2,S:1,O:4}},
+ {f:'HCl',name:'ácido clorhídrico',comp:{H:1,Cl:1}},
+ {f:'NaOH',name:'hidróxido de sodio',comp:{Na:1,O:1,H:1}},
+ {f:'CaCO3',name:'carbonato de calcio',comp:{Ca:1,C:1,O:3}},
+ {f:'C6H12O6',name:'glucosa',comp:{C:6,H:12,O:6}},
+ {f:'NH3',name:'amoniaco',comp:{N:1,H:3}},
+ {f:'CH4',name:'metano',comp:{C:1,H:4}},
+ {f:'KMnO4',name:'permanganato de potasio',comp:{K:1,Mn:1,O:4}},
+ {f:'MgO',name:'óxido de magnesio',comp:{Mg:1,O:1}},
+ {f:'AgNO3',name:'nitrato de plata',comp:{Ag:1,N:1,O:3}},
+ {f:'Fe2O3',name:'óxido férrico',comp:{Fe:2,O:3}},
+ {f:'C2H6O',name:'etanol',comp:{C:2,H:6,O:1}},
+ {f:'KCl',name:'cloruro de potasio',comp:{K:1,Cl:1}},
+ {f:'CuSO4',name:'sulfato de cobre',comp:{Cu:1,S:1,O:4}},
+ {f:'Al2O3',name:'óxido de aluminio',comp:{Al:2,O:3}}
+];
+const AVOGADRO = 6.022e23;
+function molarMass(c){return Object.entries(c.comp).reduce((s,[sym,n])=>s+EL[sym].mass*n,0);}
+function fmt(n,d=2){ if(Math.abs(n)>=1e5||(-Math.abs(n)<1e-3&&n!==0)) return n.toExponential(2); return (+n.toFixed(d)).toString(); }
+function rand(min,max){return Math.random()*(max-min)+min;}
+function randInt(min,max){return Math.floor(rand(min,max+1));}
+function pick(arr){return arr[randInt(0,arr.length-1)];}
+
+/* =========================================================
+   THEORY CONTENT
+   ========================================================= */
+const THEORY = [
+{id:'mol',t:'¿Qué es un mol?',html:`
+<p>El <b>mol</b> es la unidad básica del Sistema Internacional para medir la <b>cantidad de sustancia</b>. Así como usamos "docena" para referirnos a 12 unidades, usamos "mol" para referirnos a una cantidad enorme y fija de partículas.</p>
+<div class="formula">1 mol = 6.022 × 10²³ partículas (átomos, moléculas, iones, etc.)</div>
+<p>El mol permite conectar el mundo microscópico (átomos y moléculas, invisibles) con el mundo macroscópico (gramos, litros — cosas que sí podemos medir en un laboratorio).</p>`},
+{id:'avogadro',t:'Número de Avogadro',html:`
+<p>El <b>número de Avogadro</b> (N꜀ = 6.022 × 10²³) indica cuántas partículas elementales hay en exactamente un mol de cualquier sustancia. Lleva el nombre del científico italiano Amedeo Avogadro, aunque él nunca calculó ese valor exacto — fue Jean Perrin quien lo determinó experimentalmente décadas después.</p>
+<div class="formula">Nº de partículas = moles × 6.022 × 10²³</div>
+<div class="example-box"><b>Ejemplo:</b> 2 moles de agua contienen 2 × 6.022×10²³ = 1.2044×10²⁴ moléculas de H₂O.</div>`},
+{id:'atomica',t:'Masa atómica',html:`
+<p>La <b>masa atómica</b> es la masa promedio de los átomos de un elemento, expresada en <b>uma</b> (unidades de masa atómica). Se encuentra en la tabla periódica, debajo del símbolo del elemento.</p>
+<div class="example-box"><b>Ejemplo:</b> la masa atómica del oxígeno (O) es 15.999 uma; la del hidrógeno (H) es 1.008 uma.</div>
+<p>Dato clave: numéricamente, la masa atómica en uma coincide con la masa molar en g/mol de ese mismo elemento.</p>`},
+{id:'molecular',t:'Masa molecular',html:`
+<p>La <b>masa molecular</b> es la suma de las masas atómicas de todos los átomos que forman una molécula.</p>
+<div class="formula">Masa molecular = Σ (masa atómica × nº de átomos de cada elemento)</div>
+<div class="example-box"><b>Ejemplo — agua (H₂O):</b><br>2×(1.008) + 1×(15.999) = 2.016 + 15.999 = <b>18.015 uma</b></div>`},
+{id:'molar',t:'Masa molar',html:`
+<p>La <b>masa molar (M)</b> es la masa de un mol de una sustancia, expresada en <b>gramos/mol (g/mol)</b>. Numéricamente es igual a la masa molecular, solo cambia la unidad.</p>
+<div class="formula">M (g/mol) = masa molecular (uma)</div>
+<div class="example-box"><b>Ejemplo:</b> la masa molar del CO₂ es 12.011 + 2×15.999 = <b>44.01 g/mol</b>. Esto significa que 44.01 gramos de CO₂ equivalen a 1 mol de esa sustancia.</div>`},
+{id:'volumen',t:'Volumen molar',html:`
+<p>El <b>volumen molar</b> es el volumen que ocupa un mol de cualquier gas en <b>condiciones normales de presión y temperatura (CNPT: 0°C y 1 atm)</b>.</p>
+<div class="formula">1 mol de gas (en CNPT) = 22.4 litros</div>
+<p>Este valor es el mismo para cualquier gas ideal, sin importar de qué sustancia se trate, siempre que esté en esas condiciones.</p>`},
+{id:'conversiones',t:'Conversiones entre unidades',html:`
+<p>Todo problema de moles se resuelve moviéndose entre 4 "mundos": <b>gramos, moles, partículas y volumen (gas)</b>. El mol es siempre el centro de las conversiones.</p>
+<div class="formula">gramos ⇄ moles: n = m / M &nbsp;|&nbsp; m = n × M</div>
+<div class="formula">moles ⇄ partículas: N = n × 6.022×10²³ &nbsp;|&nbsp; n = N / 6.022×10²³</div>
+<div class="formula">moles ⇄ volumen (gas, CNPT): V = n × 22.4 L &nbsp;|&nbsp; n = V / 22.4</div>
+<div class="example-box"><b>Ejemplo:</b> ¿Cuántas moléculas hay en 9 g de agua (M=18 g/mol)?<br>
+n = 9/18 = 0.5 mol → N = 0.5 × 6.022×10²³ = <b>3.011×10²³ moléculas</b></div>`},
+{id:'ejemplos',t:'Más ejemplos resueltos',html:`
+<div class="example-box"><b>1)</b> ¿Cuántos moles hay en 88 g de CO₂? (M = 44 g/mol)<br>n = 88/44 = <b>2 moles</b></div>
+<div class="example-box"><b>2)</b> ¿Cuántos gramos son 3 moles de NaCl? (M = 58.44 g/mol)<br>m = 3 × 58.44 = <b>175.32 g</b></div>
+<div class="example-box"><b>3)</b> ¿Qué volumen ocupan 2 moles de O₂ gaseoso en CNPT?<br>V = 2 × 22.4 = <b>44.8 L</b></div>
+<div class="example-box"><b>4)</b> ¿Cuántas moléculas hay en 0.25 moles de NH₃?<br>N = 0.25 × 6.022×10²³ = <b>1.5055×10²³ moléculas</b></div>`}
+];
+
+/* =========================================================
+   STATIC QUESTION BANKS
+   ========================================================= */
+const MC = [
+{lvl:1,q:'¿Qué representa un mol?',opts:['Una unidad de temperatura','Una cantidad de 6.022×10²³ partículas','Una unidad de volumen exclusiva de líquidos','Un tipo de enlace químico'],c:1},
+{lvl:1,q:'¿Cuál es el valor del número de Avogadro?',opts:['3.14×10²³','6.022×10²³','9.8×10²³','1.008×10²³'],c:1},
+{lvl:1,q:'¿Quién da nombre al número de Avogadro?',opts:['Antoine Lavoisier','Dmitri Mendeléyev','Amedeo Avogadro','Marie Curie'],c:2},
+{lvl:1,q:'¿En qué unidad se expresa la masa atómica?',opts:['g/mol','Litros','uma (unidad de masa atómica)','Kelvin'],c:2},
+{lvl:1,q:'¿Qué es la masa molecular?',opts:['La masa de un solo protón','La suma de las masas atómicas de una molécula','El volumen de un gas','El número de electrones de un átomo'],c:1},
+{lvl:1,q:'¿Qué es la masa molar?',opts:['La masa de un mol de sustancia en g/mol','La masa de un átomo aislado','El volumen de un mol de líquido','La energía de un enlace químico'],c:0},
+{lvl:1,q:'¿Cuánto volumen ocupa un mol de gas en condiciones normales?',opts:['1 litro','22.4 litros','100 litros','6.022 litros'],c:1},
+{lvl:1,q:'¿Qué significa "CNPT"?',opts:['Condiciones normales de presión y temperatura','Cantidad neta de partículas totales','Concentración normal por tonelada','Cálculo numérico de temperatura promedio'],c:0},
+{lvl:1,q:'Numéricamente, la masa molar de un elemento coincide con...',opts:['Su número atómico','Su masa atómica en uma','Su número de neutrones','Su punto de ebullición'],c:1},
+{lvl:1,q:'¿Cuál de estas NO es una de las 4 magnitudes que se interconvierten con el mol?',opts:['Gramos','Partículas','Volumen','Densidad óptica'],c:3},
+{lvl:2,q:'Para convertir de gramos a moles se debe...',opts:['Multiplicar por la masa molar','Dividir la masa entre la masa molar','Multiplicar por Avogadro','Dividir entre 22.4'],c:1},
+{lvl:2,q:'Para convertir de moles a número de partículas se debe...',opts:['Dividir entre Avogadro','Multiplicar por la masa molar','Multiplicar por el número de Avogadro','Dividir entre 22.4'],c:2},
+{lvl:2,q:'Para pasar de moles a litros de gas (en CNPT) se debe...',opts:['Multiplicar por 22.4','Dividir entre 22.4','Multiplicar por Avogadro','Dividir entre la masa molar'],c:0},
+{lvl:2,q:'Si tienes 2 moles de una sustancia, ¿cuántas partículas contiene?',opts:['6.022×10²³','1.2044×10²⁴','3.011×10²³','2×10²³'],c:1},
+{lvl:2,q:'¿Qué necesitas conocer para pasar de gramos a moles?',opts:['El número de Avogadro','La masa molar de la sustancia','El volumen molar','La densidad del agua'],c:1},
+{lvl:2,q:'0.5 moles de un gas en CNPT ocupan...',opts:['22.4 L','11.2 L','44.8 L','5.6 L'],c:1},
+{lvl:2,q:'Si conoces el número de moléculas, ¿cómo hallas los moles?',opts:['Multiplicando por Avogadro','Dividiendo entre Avogadro','Multiplicando por 22.4','Dividiendo entre la masa molar'],c:1},
+{lvl:3,q:'La masa molar del agua (H₂O) es aproximadamente...',opts:['16 g/mol','18 g/mol','20 g/mol','32 g/mol'],c:1},
+{lvl:3,q:'La masa molar del CO₂ es aproximadamente...',opts:['28 g/mol','32 g/mol','44 g/mol','16 g/mol'],c:2},
+{lvl:3,q:'¿Cómo se calcula la masa molar de un compuesto?',opts:['Sumando las masas atómicas de cada elemento según su cantidad','Multiplicando el número de átomos por Avogadro','Dividiendo la masa molecular entre 22.4','Restando la masa atómica del oxígeno'],c:0},
+{lvl:3,q:'La masa molar del NaCl (Na=22.99, Cl=35.45) es...',opts:['22.99 g/mol','35.45 g/mol','58.44 g/mol','40 g/mol'],c:2},
+{lvl:3,q:'¿Cuál es la unidad correcta de la masa molar?',opts:['g/mol','mol/g','L/mol','uma/L'],c:0},
+{lvl:3,q:'La masa molar del O₂ (masa atómica O=15.999) es...',opts:['15.999 g/mol','31.998 g/mol','8 g/mol','22.4 g/mol'],c:1},
+{lvl:4,q:'¿Cuántos moles hay en 36 g de agua (M=18 g/mol)?',opts:['1 mol','2 moles','3 moles','0.5 moles'],c:1},
+{lvl:4,q:'¿Cuántos gramos son 2 moles de NaCl (M=58.44 g/mol)?',opts:['58.44 g','116.88 g','29.22 g','175.32 g'],c:1},
+{lvl:4,q:'¿Cuántas moléculas hay en 1 mol de cualquier sustancia?',opts:['22.4×10²³','6.022×10²³','1×10²³','12.044×10²³'],c:1},
+{lvl:4,q:'¿Qué volumen ocupan 3 moles de un gas en CNPT?',opts:['22.4 L','44.8 L','67.2 L','11.2 L'],c:2},
+{lvl:4,q:'Si tienes 4.4 g de CO₂ (M=44 g/mol), ¿cuántos moles son?',opts:['0.1 mol','1 mol','0.5 mol','10 moles'],c:0},
+{lvl:5,q:'¿Cuántas moléculas hay en 9 g de agua (M=18 g/mol)?',opts:['3.011×10²³','6.022×10²³','1.505×10²³','9×10²³'],c:0},
+{lvl:5,q:'Si un gas ocupa 11.2 L en CNPT, ¿cuántos moles tiene?',opts:['0.25 mol','0.5 mol','1 mol','2 moles'],c:1},
+{lvl:5,q:'¿Cuántos gramos de glucosa (C₆H₁₂O₆, M≈180 g/mol) hay en 2 moles?',opts:['90 g','180 g','360 g','540 g'],c:2},
+{lvl:5,q:'¿Cuál es la relación correcta entre masa, moles y masa molar?',opts:['n = m × M','m = n / M','n = m / M','M = n × m'],c:2},
+{lvl:1,q:'¿Qué símbolo se usa habitualmente para el número de Avogadro?',opts:['Nₐ','M','V','uma'],c:0},
+{lvl:1,q:'¿A qué rama de la ciencia pertenece principalmente el concepto de mol?',opts:['Biología','Química','Astronomía','Geología'],c:1},
+{lvl:1,q:'¿Cuál de estos instrumentos NO se usa típicamente para trabajar con moles en el laboratorio?',opts:['Balanza','Tabla periódica','Calculadora','Telescopio'],c:3},
+{lvl:1,q:'La masa atómica del carbono (C) es aproximadamente...',opts:['12 uma','16 uma','1 uma','23 uma'],c:0},
+{lvl:1,q:'¿Qué tipo de cantidad mide el mol?',opts:['Cantidad de sustancia','Temperatura','Presión','Densidad'],c:0},
+{lvl:1,q:'La masa atómica del hidrógeno (H) es aproximadamente...',opts:['1 uma','12 uma','16 uma','35 uma'],c:0},
+{lvl:2,q:'¿Qué relación existe entre partículas y moles?',opts:['N = n × Avogadro','N = n / Avogadro','N = n × 22.4','N = n / 22.4'],c:0},
+{lvl:2,q:'Si tienes 6.022×10²³ moléculas, ¿cuántos moles tienes?',opts:['0.5 mol','1 mol','2 moles','10 moles'],c:1},
+{lvl:2,q:'¿Cuál es el primer paso para convertir litros de gas a moles en CNPT?',opts:['Multiplicar por 22.4','Dividir entre 22.4','Multiplicar por Avogadro','Dividir entre la masa molar'],c:1},
+{lvl:2,q:'Si necesitas hallar los gramos a partir de los moles, ¿qué dato adicional necesitas?',opts:['La masa molar','El número de Avogadro','El volumen molar','La temperatura'],c:0},
+{lvl:2,q:'¿Qué unidad tiene el resultado al dividir moles entre el número de Avogadro?',opts:['Gramos','Litros','Partículas','No aplica, el resultado es adimensional (moles)'],c:3},
+{lvl:3,q:'La masa molar del NH₃ (N=14, H=1×3) es aproximadamente...',opts:['14 g/mol','17 g/mol','20 g/mol','3 g/mol'],c:1},
+{lvl:3,q:'La masa molar del CH₄ (C=12, H=1×4) es aproximadamente...',opts:['12 g/mol','14 g/mol','16 g/mol','20 g/mol'],c:2},
+{lvl:3,q:'¿Cuál de estos compuestos tiene la mayor masa molar?',opts:['H₂O','O₂','CH₄','CaCO₃'],c:3},
+{lvl:3,q:'La masa molar del O₂ más la del N₂ suman aproximadamente...',opts:['28 g/mol','32 g/mol','60 g/mol','16 g/mol'],c:2},
+{lvl:4,q:'¿Cuántos moles hay en 88 g de CO₂? (M=44 g/mol)',opts:['1 mol','2 moles','4 moles','0.5 mol'],c:1},
+{lvl:4,q:'¿Cuántos gramos son 0.5 moles de agua? (M=18 g/mol)',opts:['4.5 g','9 g','18 g','36 g'],c:1},
+{lvl:4,q:'¿Cuántas moléculas hay en 2 moles de cualquier sustancia?',opts:['6.022×10²³','1.2044×10²⁴','3.011×10²³','2×10²³'],c:1},
+{lvl:5,q:'¿Qué volumen ocupan 4 moles de un gas en CNPT?',opts:['22.4 L','44.8 L','67.2 L','89.6 L'],c:3},
+{lvl:5,q:'¿Cuántos moles hay en 3.011×10²³ moléculas?',opts:['0.25 mol','0.5 mol','1 mol','2 moles'],c:1},
+{lvl:5,q:'¿Cuántos gramos de NaCl (M=58.44 g/mol) hay en 0.5 moles?',opts:['14.61 g','29.22 g','58.44 g','116.88 g'],c:1}
+];
+
+const TF = [
+{lvl:1,s:'El mol es una unidad que representa 6.022×10²³ partículas.',v:true},
+{lvl:1,s:'El número de Avogadro fue calculado exactamente por Amedeo Avogadro.',v:false},
+{lvl:1,s:'La masa atómica se mide en gramos únicamente.',v:false},
+{lvl:1,s:'La masa atómica se expresa en unidades de masa atómica (uma).',v:true},
+{lvl:1,s:'Un mol siempre equivale a la misma cantidad de partículas, sin importar la sustancia.',v:true},
+{lvl:1,s:'El volumen molar en condiciones normales es de 22.4 litros.',v:true},
+{lvl:1,s:'La masa molecular es el promedio de masas de todos los elementos de la tabla periódica.',v:false},
+{lvl:2,s:'Para pasar de gramos a moles se divide la masa entre la masa molar.',v:true},
+{lvl:2,s:'Para pasar de moles a partículas se divide entre el número de Avogadro.',v:false},
+{lvl:2,s:'22.4 litros es el volumen que ocupa un mol de cualquier gas en CNPT.',v:true},
+{lvl:2,s:'El volumen molar solo aplica para sólidos.',v:false},
+{lvl:2,s:'Si tienes el número de moléculas, puedes hallar los moles dividiendo entre Avogadro.',v:true},
+{lvl:3,s:'La masa molar del agua es aproximadamente 18 g/mol.',v:true},
+{lvl:3,s:'La masa molar y la masa molecular tienen el mismo valor numérico, solo cambia la unidad.',v:true},
+{lvl:3,s:'La masa molar del CO₂ es menor que la del CH₄.',v:false},
+{lvl:3,s:'Para calcular la masa molar de un compuesto se suman las masas atómicas multiplicadas por la cantidad de átomos.',v:true},
+{lvl:3,s:'La masa molar del NaCl es aproximadamente 58.44 g/mol.',v:true},
+{lvl:4,s:'36 gramos de agua equivalen a 2 moles.',v:true},
+{lvl:4,s:'2 moles de NaCl pesan menos que 1 mol de NaCl.',v:false},
+{lvl:4,s:'1 mol de cualquier sustancia contiene 6.022×10²³ partículas.',v:true},
+{lvl:4,s:'3 moles de un gas en CNPT ocupan 67.2 litros.',v:true},
+{lvl:4,s:'4.4 g de CO₂ equivalen a 1 mol de CO₂.',v:false},
+{lvl:5,s:'9 gramos de agua contienen aproximadamente 3.011×10²³ moléculas.',v:true},
+{lvl:5,s:'11.2 litros de un gas en CNPT equivalen a 1 mol.',v:false},
+{lvl:5,s:'2 moles de glucosa (M≈180 g/mol) pesan 360 gramos.',v:true},
+{lvl:5,s:'La fórmula correcta para hallar moles es n = m × M.',v:false},
+{lvl:2,s:'Para pasar de litros de gas a moles en CNPT se divide entre 22.4.',v:true},
+{lvl:3,s:'La masa molar del NH₃ es mayor que la del CH₄.',v:true},
+{lvl:4,s:'88 gramos de CO₂ equivalen a 2 moles.',v:true},
+{lvl:5,s:'0.5 moles de NaCl (M=58.44 g/mol) pesan 29.22 gramos.',v:true}
+];
+
+const WRITE = [
+{lvl:1,q:'¿Cómo se llama la unidad que representa 6.022×10²³ partículas?',ans:['mol','el mol']},
+{lvl:1,q:'Escribe el valor del número de Avogadro (en notación científica, ej: 6.022x10^23).',ans:['6.022x10^23','6.022×10^23','6.022e23']},
+{lvl:1,q:'¿En qué unidad se mide la masa atómica? (abreviatura)',ans:['uma']},
+{lvl:1,q:'¿En qué unidad se expresa la masa molar?',ans:['g/mol','gramos/mol','gramos por mol']},
+{lvl:1,q:'¿Cuántos litros ocupa un mol de gas en condiciones normales?',ans:['22.4','22.4 l','22.4 litros']},
+{lvl:2,q:'Escribe la fórmula para hallar moles a partir de gramos (usa n, m, M).',ans:['n=m/m','n = m/m']},
+{lvl:2,q:'Escribe la fórmula para hallar el número de partículas a partir de los moles (usa N, n).',ans:['n=nx6.022x10^23','n=n*6.022x10^23','n = n x avogadro','n=navogadro']},
+{lvl:2,q:'¿Cuántas moléculas hay en 1 mol exacto de cualquier sustancia? (en notación científica)',ans:['6.022x10^23','6.022×10^23','6.022e23']},
+{lvl:3,q:'¿Cuál es la masa molar aproximada del agua (H2O) en g/mol?',ans:['18','18 g/mol','18.0']},
+{lvl:3,q:'¿Cuál es la masa molar aproximada del CO2 en g/mol?',ans:['44','44 g/mol','44.01']},
+{lvl:3,q:'¿Cuál es la masa molar aproximada del NaCl en g/mol?',ans:['58.44','58','58.5']},
+{lvl:4,q:'¿Cuántos moles hay en 36 gramos de agua? (M=18 g/mol)',ans:['2','2 moles','2 mol']},
+{lvl:4,q:'¿Cuántos gramos son 2 moles de NaCl? (M=58.44 g/mol)',ans:['116.88','116.9','117']},
+{lvl:5,q:'¿Cuántas moléculas hay en 9 gramos de agua? (M=18 g/mol) — responde en notación científica',ans:['3.011x10^23','3.01x10^23','3.011×10^23']},
+{lvl:5,q:'¿Cuántos gramos de glucosa (M≈180 g/mol) hay en 2 moles?',ans:['360','360 g','360 gramos']},
+{lvl:1,q:'¿Qué símbolo se usa comúnmente para representar el número de Avogadro?',ans:['na','n_a','nₐ']},
+{lvl:1,q:'¿Cuál es la masa atómica aproximada del carbono (en uma)?',ans:['12','12.011','12.01']},
+{lvl:1,q:'¿Cuál es la masa atómica aproximada del oxígeno (en uma)?',ans:['16','15.999','16.00']},
+{lvl:2,q:'Escribe la fórmula para hallar el volumen a partir de los moles (usa V, n).',ans:['v=nx22.4','v=n*22.4','v = n x 22.4']},
+{lvl:2,q:'¿Cuántos moles hay en 6.022×10^23 moléculas?',ans:['1','1 mol']},
+{lvl:2,q:'¿Cuántos moles hay en 44.8 litros de gas en CNPT?',ans:['2','2 moles','2 mol']},
+{lvl:3,q:'¿Cuál es la masa molar aproximada del NH3 en g/mol?',ans:['17','17 g/mol']},
+{lvl:3,q:'¿Cuál es la masa molar aproximada del CH4 en g/mol?',ans:['16','16 g/mol']},
+{lvl:3,q:'¿Cuál es la masa molar aproximada del O2 en g/mol?',ans:['32','32 g/mol']},
+{lvl:4,q:'¿Cuántos moles hay en 88 gramos de CO2? (M=44 g/mol)',ans:['2','2 moles','2 mol']},
+{lvl:4,q:'¿Cuántos gramos son 0.5 moles de agua? (M=18 g/mol)',ans:['9','9 g','9 gramos']},
+{lvl:4,q:'¿Cuántas moléculas hay en 2 moles de cualquier sustancia? (notación científica)',ans:['1.2044x10^24','1.2x10^24','1.2044×10^24']},
+{lvl:5,q:'¿Cuántos moles hay en 3.011×10^23 moléculas?',ans:['0.5','0.5 moles','0.5 mol']},
+{lvl:5,q:'¿Cuántos gramos de NaCl hay en 0.5 moles? (M=58.44 g/mol)',ans:['29.22','29.2','29.22 g']},
+{lvl:5,q:'¿Qué volumen (L) ocupan 4 moles de gas en CNPT?',ans:['89.6','89.6 l','89.6 litros']}
+];
+
+const FILL = [
+{lvl:1,text:'Un mol equivale a ____ partículas.',ans:['6.022x10^23','6.022×10^23','6.022e23']},
+{lvl:1,text:'El número de Avogadro tiene un valor de ____.',ans:['6.022x10^23','6.022×10^23','6.022e23']},
+{lvl:1,text:'La masa atómica se mide en unidades llamadas ____.',ans:['uma']},
+{lvl:1,text:'La masa molar se expresa en ____.',ans:['g/mol','gramos/mol']},
+{lvl:1,text:'Un mol de gas en condiciones normales ocupa ____ litros.',ans:['22.4']},
+{lvl:2,text:'Para convertir gramos a moles se divide la masa entre la ____.',ans:['masa molar']},
+{lvl:2,text:'Para convertir moles a partículas se multiplica por el número de ____.',ans:['avogadro']},
+{lvl:2,text:'Para convertir moles a litros de gas (CNPT) se multiplica por ____.',ans:['22.4']},
+{lvl:3,text:'La masa molar del agua es aproximadamente ____ g/mol.',ans:['18']},
+{lvl:3,text:'La masa molar se calcula sumando las masas ____ de cada elemento según su cantidad de átomos.',ans:['atomicas','atómicas']},
+{lvl:3,text:'La masa molar del CO2 es aproximadamente ____ g/mol.',ans:['44']},
+{lvl:4,text:'36 gramos de agua equivalen a ____ moles.',ans:['2']},
+{lvl:4,text:'2 moles de NaCl (M=58.44 g/mol) pesan ____ gramos.',ans:['116.88','116.9']},
+{lvl:5,text:'9 gramos de agua contienen ____ moléculas (notación científica).',ans:['3.011x10^23','3.01x10^23']},
+{lvl:5,text:'La fórmula para hallar moles a partir de la masa es n = m / ____.',ans:['m','masa molar']}
+];
+
+const MATCH_SETS = [
+{lvl:1,pairs:[
+ ['Mol','Unidad que representa 6.022×10²³ partículas'],
+ ['Número de Avogadro','6.022×10²³'],
+ ['Masa atómica','Masa promedio de un átomo, en uma'],
+ ['Masa molar','Masa de un mol de sustancia, en g/mol']]},
+{lvl:2,pairs:[
+ ['n = m / M','Fórmula de gramos a moles'],
+ ['N = n × Avogadro','Fórmula de moles a partículas'],
+ ['V = n × 22.4','Fórmula de moles a volumen (gas, CNPT)'],
+ ['n = N / Avogadro','Fórmula de partículas a moles']]},
+{lvl:3,pairs:[
+ ['H2O','Agua'],
+ ['CO2','Dióxido de carbono'],
+ ['NaCl','Cloruro de sodio'],
+ ['NH3','Amoniaco'],
+ ['CH4','Metano']]},
+{lvl:3,pairs:[
+ ['18 g/mol','Masa molar del H2O'],
+ ['44 g/mol','Masa molar del CO2'],
+ ['58.44 g/mol','Masa molar del NaCl'],
+ ['16 g/mol','Masa molar del CH4']]},
+{lvl:4,pairs:[
+ ['Volumen molar','22.4 L/mol en CNPT'],
+ ['Masa molecular','Suma de masas atómicas de una molécula'],
+ ['CNPT','0°C y 1 atm'],
+ ['Masa molar','Masa de un mol en g/mol']]},
+{lvl:5,pairs:[
+ ['n = m/M','Gramos a moles'],
+ ['N = n·Nₐ','Moles a partículas'],
+ ['V = n·22.4','Moles a volumen'],
+ ['M = Σ(masa atómica × cantidad)','Cálculo de masa molar'],
+ ['Nₐ = 6.022×10²³','Número de Avogadro']]}
+];
+
+// Stable IDs so we can track which questions were already used and avoid repeats
+MC.forEach((q,i)=>q.id='mc'+i);
+TF.forEach((q,i)=>q.id='tf'+i);
+WRITE.forEach((q,i)=>q.id='write'+i);
+FILL.forEach((q,i)=>q.id='fill'+i);
+MATCH_SETS.forEach((q,i)=>q.id='match'+i);
+
+/* =========================================================
+   NORMALIZATION / VALIDATION HELPERS
+   ========================================================= */
+function norm(s){
+  return (s||'').toString().toLowerCase().trim()
+    .normalize('NFD').replace(/[\u0300-\u036f]/g,'')
+    .replace(/\s+/g,'').replace(/,/g,'.');
+}
+function checkWritten(userAns, accepted){
+  const u = norm(userAns);
+  return accepted.some(a=>norm(a)===u);
+}
+function checkNumeric(userAns, correctVal, tolPct=0.03){
+  const u = parseFloat((userAns||'').toString().replace(',','.'));
+  if(isNaN(u)) return false;
+  if(correctVal===0) return Math.abs(u)<0.01;
+  return Math.abs(u-correctVal)/Math.abs(correctVal) <= tolPct;
+}
+
+/* =========================================================
+   PROCEDURAL NUMERIC EXERCISE GENERATOR
+   ========================================================= */
+function genNumericQuestion(level){
+  const kinds = level<=2 ? ['g2n','n2g'] : level===3 ? ['molar','g2n','n2g'] : level===4 ? ['n2N','N2n','n2V','V2n','g2n','n2g'] : ['g2N','N2g','g2V','V2g','molar','n2N','n2V'];
+  const kind = pick(kinds);
+  const cpd = pick(COMPOUNDS);
+  const M = molarMass(cpd);
+  let prompt, answer, unit='', explain;
+  switch(kind){
+    case 'molar': {
+      prompt = `Calcula la masa molar del compuesto ${cpd.f} (${cpd.name}).`;
+      answer = M; unit='g/mol';
+      explain = `M(${cpd.f}) = ${Object.entries(cpd.comp).map(([s,n])=>`${n}×${EL[s].mass}`).join(' + ')} = ${fmt(M)} g/mol`;
+      break;
+    }
+    case 'g2n': {
+      const grams = randInt(2,20)*Math.round(M)/10 || randInt(5,200);
+      const g = +(randInt(10,300)).toFixed(0);
+      answer = g/M;
+      prompt = `¿Cuántos moles hay en ${g} g de ${cpd.f} (${cpd.name})? (M ≈ ${fmt(M)} g/mol)`;
+      unit='mol';
+      explain = `n = m/M = ${g}/${fmt(M)} = ${fmt(answer)} mol`;
+      break;
+    }
+    case 'n2g': {
+      const n = +(rand(0.2,6)).toFixed(2);
+      answer = n*M;
+      prompt = `¿Cuántos gramos son ${n} moles de ${cpd.f} (${cpd.name})? (M ≈ ${fmt(M)} g/mol)`;
+      unit='g';
+      explain = `m = n×M = ${n}×${fmt(M)} = ${fmt(answer)} g`;
+      break;
+    }
+    case 'n2N': {
+      const n = +(rand(0.1,4)).toFixed(2);
+      answer = n*AVOGADRO;
+      prompt = `¿Cuántas moléculas hay en ${n} moles de ${cpd.f} (${cpd.name})?`;
+      unit='moléculas';
+      explain = `N = n×Nₐ = ${n}×6.022×10²³ = ${fmt(answer)} moléculas`;
+      break;
+    }
+    case 'N2n': {
+      const n = +(rand(0.1,4)).toFixed(2);
+      const N = n*AVOGADRO;
+      answer = n;
+      prompt = `Si hay ${N.toExponential(3)} moléculas de ${cpd.f}, ¿cuántos moles son?`;
+      unit='mol';
+      explain = `n = N/Nₐ = ${N.toExponential(3)}/6.022×10²³ = ${fmt(answer)} mol`;
+      break;
+    }
+    case 'n2V': {
+      const n = +(rand(0.2,5)).toFixed(2);
+      answer = n*22.4;
+      prompt = `¿Qué volumen (en litros, CNPT) ocupan ${n} moles de ${cpd.f} gaseoso?`;
+      unit='L';
+      explain = `V = n×22.4 = ${n}×22.4 = ${fmt(answer)} L`;
+      break;
+    }
+    case 'V2n': {
+      const n = +(rand(0.2,5)).toFixed(2);
+      const V = n*22.4;
+      answer = n;
+      prompt = `Si un gas de ${cpd.f} ocupa ${fmt(V)} L en CNPT, ¿cuántos moles tiene?`;
+      unit='mol';
+      explain = `n = V/22.4 = ${fmt(V)}/22.4 = ${fmt(answer)} mol`;
+      break;
+    }
+    case 'g2N': {
+      const g = randInt(10,300);
+      const n = g/M; answer = n*AVOGADRO;
+      prompt = `¿Cuántas moléculas hay en ${g} g de ${cpd.f} (${cpd.name})? (M ≈ ${fmt(M)} g/mol)`;
+      unit='moléculas';
+      explain = `n = m/M = ${g}/${fmt(M)} = ${fmt(n)} mol → N = ${fmt(n)}×6.022×10²³ = ${fmt(answer)} moléculas`;
+      break;
+    }
+    case 'N2g': {
+      const n = +(rand(0.2,4)).toFixed(2);
+      const N = n*AVOGADRO; answer = n*M;
+      prompt = `Si hay ${N.toExponential(3)} moléculas de ${cpd.f}, ¿cuántos gramos son? (M ≈ ${fmt(M)} g/mol)`;
+      unit='g';
+      explain = `n = N/Nₐ = ${fmt(n)} mol → m = n×M = ${fmt(n)}×${fmt(M)} = ${fmt(answer)} g`;
+      break;
+    }
+    case 'g2V': {
+      const g = randInt(10,200); const n=g/M; answer = n*22.4;
+      prompt = `¿Qué volumen (L, CNPT) ocupan ${g} g de ${cpd.f} gaseoso? (M ≈ ${fmt(M)} g/mol)`;
+      unit='L';
+      explain = `n = m/M = ${g}/${fmt(M)} = ${fmt(n)} mol → V = ${fmt(n)}×22.4 = ${fmt(answer)} L`;
+      break;
+    }
+    case 'V2g': {
+      const n = +(rand(0.2,4)).toFixed(2); const V=n*22.4; answer = n*M;
+      prompt = `Un gas de ${cpd.f} ocupa ${fmt(V)} L en CNPT. ¿Cuántos gramos son? (M ≈ ${fmt(M)} g/mol)`;
+      unit='g';
+      explain = `n = V/22.4 = ${fmt(n)} mol → m = n×M = ${fmt(answer)} g`;
+      break;
+    }
+  }
+  return {type:'numeric', lvl:level, prompt, answer, unit, explain, formula:cpd.f};
+}
+function genNumericMC(level){
+  const q = genNumericQuestion(level);
+  const correct = q.answer;
+  let distractors = new Set();
+  while(distractors.size<3){
+    const factor = pick([0.5,2,1.5,0.25,3,10,0.1]);
+    let d = correct*factor;
+    if(Math.random()<0.5) d = correct + correct*rand(0.1,0.4)*(Math.random()<0.5?1:-1);
+    d = Math.abs(d);
+    if(Math.abs(d-correct)/Math.max(correct,1e-9) > 0.05) distractors.add(fmt(d));
+  }
+  const opts = shuffle([fmt(correct), ...distractors]);
+  return {lvl:level, q:q.prompt+` (${q.unit})`, opts, c:opts.indexOf(fmt(correct)), explain:q.explain, _numeric:q};
+}
+function shuffle(arr){const a=[...arr];for(let i=a.length-1;i>0;i--){const j=randInt(0,i);[a[i],a[j]]=[a[j],a[i]];}return a;}
+
+/* =========================================================
+   SOUND ENGINE (Web Audio API — no external files)
+   ========================================================= */
+let SOUND_ON = true;
+let _actx = null;
+function ensureAudio(){
+  if(!_actx){
+    try{ _actx = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ _actx=null; }
+  }
+  if(_actx && _actx.state==='suspended'){ _actx.resume().catch(()=>{}); }
+  return _actx;
+}
+function playTone(freq, duration=0.15, type='sine', vol=0.2, delay=0){
+  if(!SOUND_ON) return;
+  const ctx = ensureAudio();
+  if(!ctx) return;
+  try{
+    const t0 = ctx.currentTime+delay;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, t0);
+    gain.gain.setValueAtTime(vol, t0);
+    gain.gain.exponentialRampToValueAtTime(0.001, t0+duration);
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.start(t0); osc.stop(t0+duration+0.03);
+  }catch(e){}
+}
+function soundClick(){ playTone(880,0.05,'square',0.08); }
+function soundCorrect(){ playTone(523.25,0.12,'sine',0.2); playTone(783.99,0.16,'sine',0.18,0.09); }
+function soundWrong(){ playTone(220,0.22,'sawtooth',0.16); playTone(160,0.22,'sawtooth',0.12,0.1); }
+function soundStreak(){ [523.25,659.25,783.99,1046.5].forEach((f,i)=>playTone(f,0.13,'triangle',0.2,i*0.09)); }
+function soundVictory(){ [523.25,659.25,783.99,1046.5,1318.5].forEach((f,i)=>playTone(f,0.18,'sine',0.22,i*0.12)); }
+function soundGameOver(){ [392,329.63,261.63].forEach((f,i)=>playTone(f,0.28,'sine',0.2,i*0.2)); }
+function toggleSound(){
+  SOUND_ON = !SOUND_ON;
+  document.getElementById('soundicon').textContent = SOUND_ON? '🔊':'🔇';
+  document.getElementById('soundlabel').textContent = SOUND_ON? 'Sonido':'Silencio';
+  if(SOUND_ON){ ensureAudio(); soundClick(); }
+  PROFILE.soundOn = SOUND_ON;
+  saveProfile();
+}
+
+/* =========================================================
+   ACHIEVEMENTS
+   ========================================================= */
+const ACHIEVEMENTS = [
+ {id:'principiante',icon:'🥉',name:'Principiante',desc:'Completa el nivel 1 con al menos 50% de aciertos.'},
+ {id:'experto',icon:'🥈',name:'Experto',desc:'Completa el nivel 3 con al menos 70% de aciertos.'},
+ {id:'maestro',icon:'🥇',name:'Maestro del Mol',desc:'Completa el nivel 5 (Desafío final).'},
+ {id:'genio',icon:'💎',name:'Genio de las Unidades Químicas',desc:'Logra 100% de aciertos en una partida de 10+ preguntas.'}
+];
+
+/* =========================================================
+   PERSISTENT PROFILE (window.storage)
+   ========================================================= */
+let PROFILE = {achievements:[], bestScore:0, gamesPlayed:0, soundOn:true};
+async function loadProfile(){
+  try{
+    const r = await window.storage.get('mol_profile', false);
+    if(r && r.value) PROFILE = JSON.parse(r.value);
+  }catch(e){ /* first run or unavailable */ }
+  if(typeof PROFILE.soundOn === 'boolean'){
+    SOUND_ON = PROFILE.soundOn;
+    document.getElementById('soundicon').textContent = SOUND_ON? '🔊':'🔇';
+    document.getElementById('soundlabel').textContent = SOUND_ON? 'Sonido':'Silencio';
+  }
+  refreshProfileUI();
+}
+async function saveProfile(){
+  try{ await window.storage.set('mol_profile', JSON.stringify(PROFILE), false); }catch(e){}
+}
+function refreshProfileUI(){
+  document.getElementById('stat-best').textContent = PROFILE.bestScore;
+  document.getElementById('stat-games').textContent = PROFILE.gamesPlayed;
+  document.getElementById('stat-achv').textContent = PROFILE.achievements.length+'/4';
+}
+
+/* =========================================================
+   THEME
+   ========================================================= */
+function toggleTheme(){
+  const html = document.documentElement;
+  const isDark = html.getAttribute('data-theme')==='dark';
+  html.setAttribute('data-theme', isDark?'light':'dark');
+  document.getElementById('themelabel').textContent = isDark? 'Modo oscuro':'Modo claro';
+}
+
+/* =========================================================
+   NAVIGATION
+   ========================================================= */
+function go(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+/* =========================================================
+   THEORY UI
+   ========================================================= */
+function openTheory(){
+  const nav = document.getElementById('theory-nav');
+  const content = document.getElementById('theory-content');
+  if(nav.children.length===0){
+    THEORY.forEach((t,i)=>{
+      const chip = document.createElement('div');
+      chip.className='chip'+(i===0?' active':'');
+      chip.textContent=t.t;
+      chip.onclick=()=>{
+        document.querySelectorAll('.chip').forEach(c=>c.classList.remove('active'));
+        chip.classList.add('active');
+        document.querySelectorAll('.theory-block').forEach(b=>b.classList.remove('active'));
+        document.getElementById('tb-'+t.id).classList.add('active');
+      };
+      nav.appendChild(chip);
+      const block = document.createElement('div');
+      block.className='theory-block'+(i===0?' active':'');
+      block.id='tb-'+t.id;
+      block.innerHTML = `<h3>${t.t}</h3>`+t.html;
+      content.appendChild(block);
+    });
+  }
+  go('screen-theory');
+}
+
+/* =========================================================
+   MODE / LEVEL SELECT UI
+   ========================================================= */
+const MODES = [
+ {id:'mc',icon:'✅',name:'Opción múltiple',desc:'Elige la respuesta correcta entre 4 opciones.'},
+ {id:'write',icon:'✍️',name:'Escribir la respuesta',desc:'Escribe la respuesta con tus propias palabras o cálculos.'},
+ {id:'tf',icon:'✔️',name:'Verdadero o falso',desc:'Decide si el enunciado es correcto o no.'},
+ {id:'match',icon:'🔗',name:'Relacionar conceptos',desc:'Une cada término con su definición correcta.'},
+ {id:'fill',icon:'🧩',name:'Completar espacios',desc:'Completa la palabra o valor que falta en la frase.'},
+ {id:'solve',icon:'🧮',name:'Resolver ejercicios',desc:'Calcula conversiones entre gramos, moles, partículas y volumen.'},
+ {id:'time',icon:'⏱️',name:'Contrarreloj',desc:'Responde tantas preguntas como puedas antes de que se acabe el tiempo.'},
+ {id:'challenge',icon:'🏆',name:'Modo desafío',desc:'Una mezcla de todos los modos anteriores. ¡El reto definitivo!'}
+];
+const LEVELS = [
+ {n:1,cls:'lvl1',label:'🟢 Nivel 1',sub:'Conceptos básicos'},
+ {n:2,cls:'lvl2',label:'🟡 Nivel 2',sub:'Conversiones'},
+ {n:3,cls:'lvl3',label:'🟠 Nivel 3',sub:'Masa molar'},
+ {n:4,cls:'lvl4',label:'🔴 Nivel 4',sub:'Cálculos con moles'},
+ {n:5,cls:'lvl5',label:'🔵 Nivel 5',sub:'Desafío final'}
+];
+let selectedMode = null, selectedLevel = null;
+function buildModeSelect(){
+  const list = document.getElementById('mode-list');
+  list.innerHTML='';
+  MODES.forEach(m=>{
+    const card = document.createElement('div');
+    card.className='mode-card';
+    card.id='mode-'+m.id;
+    card.innerHTML = `<div class="mtitle">${m.icon} ${m.name}</div><div class="mdesc">${m.desc}</div>`;
+    card.onclick=()=>{
+      document.querySelectorAll('.mode-card').forEach(c=>c.classList.remove('selected'));
+      card.classList.add('selected');
+      selectedMode = m.id;
+    };
+    list.appendChild(card);
+  });
+  const lrow = document.getElementById('level-row');
+  lrow.innerHTML='';
+  LEVELS.forEach(l=>{
+    const pill = document.createElement('div');
+    pill.className='level-pill '+l.cls;
+    pill.id='level-'+l.n;
+    pill.innerHTML = `${l.label}<br><span style="font-weight:400;font-size:11px;">${l.sub}</span>`;
+    pill.onclick=()=>{
+      document.querySelectorAll('.level-pill').forEach(p=>p.classList.remove('selected'));
+      pill.classList.add('selected');
+      selectedLevel = l.n;
+    };
+    lrow.appendChild(pill);
+  });
+  // defaults
+  document.getElementById('mode-mc').click();
+  document.getElementById('level-1').click();
+}
+
+/* =========================================================
+   GAME STATE
+   ========================================================= */
+let G = {};
+function startGame(){
+  ensureAudio(); soundClick();
+  const totalQ = selectedMode==='time' ? 999 : (selectedMode==='challenge'? 15 : 10);
+  G = {
+    mode:selectedMode, level:selectedLevel,
+    score:0, streak:0, lives:3, idx:0, total: (selectedMode==='time'?999:totalQ),
+    correct:0, wrong:0, startTime:Date.now(), queue:[], timeMode:selectedMode==='time',
+    timeLeft: 60, timerHandle:null, perQTimerHandle:null,
+    used: {mc:new Set(), write:new Set(), tf:new Set(), fill:new Set(), match:new Set()}
+  };
+  G.queue = buildQueue(selectedMode, selectedLevel, G.total===999?60:totalQ);
+  go('screen-game');
+  renderFlaskHUD();
+  updateHUD();
+  document.getElementById('timerbar-outer').style.display = (selectedMode==='time')?'block':'none';
+  if(selectedMode==='time'){ startCountdown(); }
+  nextQuestion();
+}
+function buildQueue(mode, level, count){
+  const q=[];
+  const pool = ()=>{
+    const r = Math.random();
+    if(mode==='mc') return {t:'mc'};
+    if(mode==='write') return {t:'write'};
+    if(mode==='tf') return {t:'tf'};
+    if(mode==='match') return {t:'match'};
+    if(mode==='fill') return {t:'fill'};
+    if(mode==='solve') return {t:'numeric'};
+    if(mode==='time' || mode==='challenge'){
+      const opts=['mc','write','tf','fill','numeric'];
+      return {t:pick(opts)};
+    }
+  };
+  for(let i=0;i<count;i++) q.push(pool());
+  return q;
+}
+function levelFiltered(arr, level){ return arr.filter(x=>x.lvl===level); }
+
+function currentLevelOrFallback(arr, level){
+  let f = levelFiltered(arr, level);
+  if(f.length===0) f = arr; // fallback to full pool
+  return f;
+}
+
+// Picks a question without repeating until the whole (level-filtered) pool has been used,
+// then reshuffles and starts a fresh cycle. Tracked per question-type in G.used.
+function pickUnique(arr, level, typeKey){
+  const pool = currentLevelOrFallback(arr, level);
+  if(!G.used) G.used = {};
+  if(!G.used[typeKey]) G.used[typeKey] = new Set();
+  const used = G.used[typeKey];
+  let avail = pool.filter(q=>!used.has(q.id));
+  if(avail.length===0){ used.clear(); avail = pool; }
+  const q = pick(avail);
+  used.add(q.id);
+  return q;
+}
+
+function nextQuestion(){
+  clearInterval(G.perQTimerHandle);
+  if(G.lives<=0 || (G.idx>=G.total && G.total!==999)){ return endGame(); }
+  if(G.timeMode && G.timeLeft<=0){ return endGame(); }
+  const item = G.queue[G.idx % G.queue.length] || {t:'mc'};
+  G.idx++;
+  renderQuestion(item.t);
+}
+
+/* =========================================================
+   RENDER: HUD
+   ========================================================= */
+function updateHUD(){
+  document.getElementById('hud-score').textContent = G.score;
+  document.getElementById('hud-streak').textContent = G.streak;
+  document.getElementById('hud-lives').textContent = '❤️'.repeat(Math.max(G.lives,0)) + '🖤'.repeat(3-Math.max(G.lives,0));
+  document.getElementById('hud-progress').textContent = G.timeMode? `${G.correct+G.wrong}` : `${Math.min(G.idx,G.total)}/${G.total}`;
+  const pct = G.timeMode ? Math.min(100,(G.correct+G.wrong)*4) : Math.min(100,(G.idx/G.total)*100);
+  document.getElementById('progressbar').style.width = pct+'%';
+  updateFlaskHUD();
+}
+function renderFlaskHUD(){ updateFlaskHUD(); }
+function updateFlaskHUD(){
+  const pct = G.total && G.total!==999 ? Math.min(1, G.idx/G.total) : Math.min(1,(G.correct+G.wrong)/25);
+  const svg = document.getElementById('flask-hud');
+  const liquidH = 46*pct;
+  const y = 68-liquidH;
+  svg.innerHTML = `
+   <path d="M20 4 H40 V24 L54 60 Q57 68 48 68 H12 Q3 68 6 60 L20 24 Z" fill="none" stroke="var(--blue-bright)" stroke-width="3"/>
+   <clipPath id="clip"><path d="M20 4 H40 V24 L54 60 Q57 68 48 68 H12 Q3 68 6 60 L20 24 Z"/></clipPath>
+   <rect x="0" y="${y}" width="60" height="${liquidH}" fill="var(--green)" clip-path="url(#clip)" style="transition:y .4s ease, height .4s ease;"/>
+   <line x1="16" y1="2" x2="44" y2="2" stroke="var(--blue-deep)" stroke-width="4" stroke-linecap="round"/>`;
+}
+
+/* =========================================================
+   RENDER: QUESTIONS BY TYPE
+   ========================================================= */
+function renderQuestion(type){
+  const card = document.getElementById('qcard');
+  document.getElementById('feedback').classList.remove('show');
+  let html='';
+  if(type==='mc'){
+    let q = pickUnique(MC, G.level, 'mc');
+    // sometimes swap in a generated numeric MC for variety at higher levels/solve mode
+    if(G.mode==='solve' || (Math.random()<0.35 && G.level>=2)) q = genNumericMC(G.level);
+    G.current = {type:'mc', data:q};
+    html = `<div class="qtag">Opción múltiple · Nivel ${G.level}</div><div class="qtext">${q.q}</div><div class="options" id="opts"></div>`;
+    card.innerHTML = html;
+    const optsDiv = document.getElementById('opts');
+    q.opts.forEach((o,i)=>{
+      const b = document.createElement('div');
+      b.className='opt'; b.textContent=o;
+      b.onclick=()=>answerMC(i,q.c, b, optsDiv, q.explain);
+      optsDiv.appendChild(b);
+    });
+  } else if(type==='write'){
+    let q;
+    if(Math.random()<0.4){ q = genNumericQuestion(G.level); q.write=true; }
+    else q = pickUnique(WRITE, G.level, 'write');
+    G.current = {type:'write', data:q};
+    const label = q.write? (q.prompt+` (${q.unit})`) : q.q;
+    card.innerHTML = `<div class="qtag">Escribir la respuesta · Nivel ${G.level}</div><div class="qtext">${label}</div>
+      <div class="input-row"><input class="textinput" id="writeinput" placeholder="Escribe tu respuesta..." autocomplete="off"/>
+      <button class="btn btn-primary" style="width:auto;" onclick="answerWrite()">Enviar</button></div>`;
+    document.getElementById('writeinput').focus();
+    document.getElementById('writeinput').addEventListener('keydown', e=>{if(e.key==='Enter') answerWrite();});
+  } else if(type==='tf'){
+    const q = pickUnique(TF, G.level, 'tf');
+    G.current = {type:'tf', data:q};
+    card.innerHTML = `<div class="qtag">Verdadero o falso · Nivel ${G.level}</div><div class="qtext">${q.s}</div>
+      <div class="options" id="opts">
+        <div class="opt" id="opt-true">✔️ Verdadero</div>
+        <div class="opt" id="opt-false">❌ Falso</div>
+      </div>`;
+    document.getElementById('opt-true').onclick=()=>answerTF(true,q.v);
+    document.getElementById('opt-false').onclick=()=>answerTF(false,q.v);
+  } else if(type==='fill'){
+    const q = pickUnique(FILL, G.level, 'fill');
+    G.current = {type:'fill', data:q};
+    card.innerHTML = `<div class="qtag">Completar espacios · Nivel ${G.level}</div><div class="qtext">${q.text}</div>
+      <div class="input-row"><input class="textinput" id="fillinput" placeholder="Completa el espacio..." autocomplete="off"/>
+      <button class="btn btn-primary" style="width:auto;" onclick="answerFill()">Enviar</button></div>`;
+    document.getElementById('fillinput').focus();
+    document.getElementById('fillinput').addEventListener('keydown', e=>{if(e.key==='Enter') answerFill();});
+  } else if(type==='numeric'){
+    const q = genNumericQuestion(G.level);
+    G.current = {type:'numeric', data:q};
+    card.innerHTML = `<div class="qtag">Resolver ejercicio · Nivel ${G.level}</div><div class="qtext">${q.prompt}</div>
+      <div class="input-row"><input class="textinput" id="numinput" type="text" placeholder="Tu respuesta en ${q.unit}..." autocomplete="off"/>
+      <button class="btn btn-primary" style="width:auto;" onclick="answerNumeric()">Enviar</button></div>`;
+    document.getElementById('numinput').focus();
+    document.getElementById('numinput').addEventListener('keydown', e=>{if(e.key==='Enter') answerNumeric();});
+  } else if(type==='match'){
+    const set = pickUnique(MATCH_SETS, G.level, 'match');
+    const terms = set.pairs.map(p=>p[0]);
+    const defs = shuffle(set.pairs.map(p=>p[1]));
+    G.current = {type:'match', data:set, matched:0, needed:set.pairs.length, pickedTerm:null};
+    card.innerHTML = `<div class="qtag">Relacionar conceptos · Nivel ${G.level}</div><div class="qtext">Une cada término con su definición.</div>
+      <div class="match-cols"><div id="mterms"></div><div id="mdefs"></div></div>`;
+    const tdiv = document.getElementById('mterms'), ddiv = document.getElementById('mdefs');
+    shuffle(terms).forEach(t=>{
+      const el = document.createElement('div'); el.className='match-item'; el.textContent=t; el.dataset.term=t;
+      el.onclick=()=>pickTerm(el,t); tdiv.appendChild(el);
+    });
+    defs.forEach(d=>{
+      const el = document.createElement('div'); el.className='match-item'; el.textContent=d; el.dataset.def=d;
+      el.onclick=()=>pickDef(el,d,set.pairs); ddiv.appendChild(el);
+    });
+  }
+  updateHUD();
+}
+
+/* ---- match handlers ---- */
+function pickTerm(el,term){
+  if(el.classList.contains('matched')) return;
+  document.querySelectorAll('[data-term]').forEach(e=>e.classList.remove('picked'));
+  el.classList.add('picked');
+  G.current.pickedTerm = {el,term};
+}
+function pickDef(el,def,pairs){
+  if(el.classList.contains('matched') || !G.current.pickedTerm) return;
+  const {el:tel, term} = G.current.pickedTerm;
+  const correctPair = pairs.find(p=>p[0]===term);
+  if(correctPair && correctPair[1]===def){
+    tel.classList.add('matched'); tel.classList.remove('picked');
+    el.classList.add('matched');
+    G.current.matched++;
+    G.current.pickedTerm=null;
+    if(G.current.matched>=G.current.needed){
+      registerAnswer(true, `¡Relacionaste todos los conceptos correctamente!`);
+    }
+  } else {
+    el.classList.add('wrongflash');
+    tel.classList.add('wrongflash');
+    setTimeout(()=>{el.classList.remove('wrongflash');tel.classList.remove('wrongflash');},350);
+    registerAnswer(false, `Esa no era la pareja correcta. Intenta con el resto.`, true);
+  }
+}
+
+/* ---- MC / TF / write / fill / numeric handlers ---- */
+function answerMC(i,correctIdx,btn,optsDiv,explain){
+  const opts = optsDiv.children;
+  for(const o of opts) o.style.pointerEvents='none';
+  if(i===correctIdx){ btn.classList.add('correct'); registerAnswer(true, explain? `✔️ Correcto. ${explain}`:'✔️ ¡Correcto!'); }
+  else { btn.classList.add('wrong'); opts[correctIdx].classList.add('correct'); registerAnswer(false, explain? `❌ Incorrecto. ${explain}`:'❌ Incorrecto.'); }
+}
+function answerTF(userVal, correctVal){
+  const t = document.getElementById('opt-true'), f = document.getElementById('opt-false');
+  t.style.pointerEvents='none'; f.style.pointerEvents='none';
+  const chosen = userVal? t : f;
+  if(userVal===correctVal){ chosen.classList.add('correct'); registerAnswer(true,'✔️ ¡Correcto!'); }
+  else { chosen.classList.add('wrong'); (correctVal?t:f).classList.add('correct'); registerAnswer(false,'❌ Incorrecto.'); }
+}
+function answerWrite(){
+  const inp = document.getElementById('writeinput'); if(!inp) return;
+  const val = inp.value; inp.disabled=true;
+  const q = G.current.data;
+  let ok;
+  if(q.write){ ok = checkNumeric(val, q.answer); registerAnswer(ok, ok? `✔️ Correcto.` : `❌ Incorrecto. Respuesta esperada: ${fmt(q.answer)} ${q.unit}. ${q.explain}`); }
+  else { ok = checkWritten(val, q.ans); registerAnswer(ok, ok? '✔️ Correcto.' : `❌ Incorrecto. Respuesta esperada: "${q.ans[0]}"`); }
+}
+function answerFill(){
+  const inp = document.getElementById('fillinput'); if(!inp) return;
+  const val = inp.value; inp.disabled=true;
+  const q = G.current.data;
+  const ok = checkWritten(val, q.ans);
+  registerAnswer(ok, ok? '✔️ Correcto.' : `❌ Incorrecto. Respuesta esperada: "${q.ans[0]}"`);
+}
+function answerNumeric(){
+  const inp = document.getElementById('numinput'); if(!inp) return;
+  const val = inp.value; inp.disabled=true;
+  const q = G.current.data;
+  const ok = checkNumeric(val, q.answer);
+  registerAnswer(ok, ok? `✔️ Correcto. ${q.explain}` : `❌ Incorrecto. Respuesta esperada: ${fmt(q.answer)} ${q.unit}. ${q.explain}`);
+}
+
+/* =========================================================
+   SCORING
+   ========================================================= */
+function registerAnswer(correct, msg, skipAdvanceDelay){
+  const fb = document.getElementById('feedback');
+  fb.textContent = msg;
+  fb.className = 'feedback show '+(correct?'ok':'bad');
+  if(correct){
+    G.correct++; G.streak++;
+    G.score += 10;
+    if(G.timeMode) G.score += 5; // fast-answer bonus in time mode
+    if(G.streak>0 && G.streak%5===0){
+      G.score += 20;
+      const flag = document.getElementById('streakflag');
+      flag.classList.add('show'); setTimeout(()=>flag.classList.remove('show'),1400);
+      soundStreak();
+    } else {
+      soundCorrect();
+    }
+  } else {
+    G.wrong++; G.streak=0; G.score = Math.max(0,G.score-5); G.lives--;
+    soundWrong();
+  }
+  updateHUD();
+  if(!skipAdvanceDelay){
+    setTimeout(()=>{ nextQuestion(); }, 1350);
+  }
+}
+
+/* =========================================================
+   TIME MODE COUNTDOWN
+   ========================================================= */
+function startCountdown(){
+  G.timeLeft = 60;
+  const bar = document.getElementById('timerbar');
+  clearInterval(G.timerHandle);
+  G.timerHandle = setInterval(()=>{
+    G.timeLeft--;
+    bar.style.width = Math.max(0,(G.timeLeft/60)*100)+'%';
+    if(G.timeLeft<=0){ clearInterval(G.timerHandle); endGame(); }
+  },1000);
+}
+
+/* =========================================================
+   END GAME / RESULTS
+   ========================================================= */
+async function endGame(){
+  clearInterval(G.timerHandle);
+  clearInterval(G.perQTimerHandle);
+  const elapsed = Math.round((Date.now()-G.startTime)/1000);
+  const totalAnswered = G.correct+G.wrong;
+  const pct = totalAnswered? Math.round((G.correct/totalAnswered)*100):0;
+
+  PROFILE.gamesPlayed++;
+  PROFILE.bestScore = Math.max(PROFILE.bestScore, G.score);
+
+  const newAchv=[];
+  function grant(id){ if(!PROFILE.achievements.includes(id)){ PROFILE.achievements.push(id); newAchv.push(id); } }
+  if(G.level===1 && pct>=50) grant('principiante');
+  if(G.level===3 && pct>=70) grant('experto');
+  if(G.level===5 && (G.lives>0 || totalAnswered>=G.total)) grant('maestro');
+  if(pct===100 && totalAnswered>=10) grant('genio');
+  await saveProfile();
+  refreshProfileUI();
+
+  let medal, medalColor, title;
+  if(pct>=90){medal='💎';medalColor='#7FD7FF';title='¡Genio de las Unidades Químicas!';}
+  else if(pct>=75){medal='🥇';medalColor='#FFD700';title='¡Maestro del Mol!';}
+  else if(pct>=50){medal='🥈';medalColor='#C7CBD1';title='¡Buen trabajo, Experto en formación!';}
+  else {medal='🥉';medalColor='#CD7F32';title='Sigue practicando, Principiante.';}
+  if(G.lives<=0) title = 'Te quedaste sin vidas — ¡inténtalo de nuevo!';
+  if(pct>=75 && G.lives>0) soundVictory(); else soundGameOver();
+
+  document.getElementById('result-title').textContent = title;
+  document.getElementById('result-sub').textContent = `Modo: ${MODES.find(m=>m.id===G.mode)?.name||G.mode} · Nivel ${G.level}`;
+  document.getElementById('r-score').textContent = G.score;
+  document.getElementById('r-correct').textContent = G.correct;
+  document.getElementById('r-wrong').textContent = G.wrong;
+  document.getElementById('r-time').textContent = elapsed+'s';
+  document.getElementById('r-pct').textContent = pct+'%';
+  document.getElementById('medal-svg-holder').innerHTML = `<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" fill="${medalColor}" opacity="0.25"/><text x="50" y="62" font-size="46" text-anchor="middle">${medal}</text></svg>`;
+
+  const achvWrap = document.getElementById('achv-new-wrap');
+  achvWrap.innerHTML='';
+  if(newAchv.length){
+    const h = document.createElement('div'); h.innerHTML = `<p style="margin-top:4px;"><b>🎉 ¡Nuevo(s) logro(s) desbloqueado(s)!</b></p>`;
+    achvWrap.appendChild(h);
+  }
+  const row = document.createElement('div'); row.className='achv-row';
+  PROFILE.achievements.forEach(id=>{
+    const a = ACHIEVEMENTS.find(x=>x.id===id);
+    const b = document.createElement('div'); b.className='achv-badge'; b.textContent = `${a.icon} ${a.name}`;
+    row.appendChild(b);
+  });
+  achvWrap.appendChild(row);
+
+  go('screen-results');
+}
+
+/* =========================================================
+   BACKGROUND HEX DECORATION
+   ========================================================= */
+function buildHexBg(){
+  const svg = document.getElementById('hexbg');
+  const W=1200,H=1400; svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  let s='';
+  const molecules = ['⚛','●','○'];
+  for(let i=0;i<26;i++){
+    const x = Math.random()*W, y=Math.random()*H, r=8+Math.random()*20;
+    const c = pick(['#2E86FF','#22C55E','#0B3D91']);
+    s+=`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" opacity="${(0.03+Math.random()*0.05).toFixed(2)}"/>`;
+  }
+  svg.innerHTML = s;
+}
+
+/* =========================================================
+   INIT
+   ========================================================= */
+window.addEventListener('DOMContentLoaded', ()=>{
+  buildHexBg();
+  buildModeSelect();
+  loadProfile();
+});
+</script>
+</body>
+</html>
